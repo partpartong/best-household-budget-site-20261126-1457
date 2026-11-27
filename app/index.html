@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearth &amp; Ledger — Household Budget</title>
+<meta name="description" content="Hearth & Ledger keeps a household's budget in one place: income and spending, budgets by category, bills, savings goals and monthly reports.">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">H</span>
+    <div>
+      <strong>Hearth &amp; Ledger</strong>
+      <span class="brand-sub">The Miller Family · November 2026</span>
+    </div>
+  </div>
+  <nav class="nav" aria-label="Sections">
+    <a class="nav-link" href="#/dashboard">Dashboard</a>
+    <a class="nav-link" href="#/transactions">Transactions</a>
+    <a class="nav-link" href="#/budgets">Budgets</a>
+    <a class="nav-link" href="#/bills">Bills</a>
+    <a class="nav-link" href="#/goals">Goals</a>
+    <a class="nav-link" href="#/reports">Reports</a>
+  </nav>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1 id="page-title">Dashboard</h1>
+    <button id="reset-data" class="btn small" type="button">Reset sample month</button>
+  </div>
+
+  <section id="view-dashboard" class="view" aria-label="Dashboard"></section>
+  <section id="view-transactions" class="view" aria-label="Transactions"></section>
+  <section id="view-budgets" class="view" aria-label="Budgets"></section>
+  <section id="view-bills" class="view" aria-label="Bills"></section>
+  <section id="view-goals" class="view" aria-label="Savings goals"></section>
+  <section id="view-reports" class="view" aria-label="Reports"></section>
+</main>
+
+<footer class="footer">
+  <p>Hearth &amp; Ledger — a household budget for the Miller family. Figures are saved in this browser, so the budget you change is the budget you keep. Sample month: November 2026, household income $5,200.</p>
+</footer>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
