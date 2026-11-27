@@ -53,57 +53,60 @@ function uid(prefix) {
   return prefix + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
 }
 
+function addTransaction(form) {
+  const data = new FormData(form);
+  const amount = Math.abs(parseFloat(data.get('amount')));
+  if (!amount || amount <= 0) return;
+  const type = data.get('type');
+  state.transactions.push({
+    id: uid('t'),
+    date: data.get('date') || '2026-11-26',
+    description: String(data.get('description') || '').trim() || 'Untitled',
+    category: data.get('category'),
+    amount: type === 'income' ? amount : -amount,
+    type,
+  });
+  form.reset();
+  form.querySelector('[name="date"]').value = '2026-11-26';
+  rerender();
+}
+
+function createGoal(form) {
+  const data = new FormData(form);
+  state.goals.push({
+    id: uid('g'),
+    name: String(data.get('name') || '').trim() || 'New goal',
+    target: Math.max(1, parseFloat(data.get('target')) || 1),
+    saved: Math.max(0, parseFloat(data.get('saved')) || 0),
+    note: String(data.get('note') || '').trim(),
+  });
+  rerender();
+}
+
+function contributeToGoal(form) {
+  const data = new FormData(form);
+  const amount = Math.abs(parseFloat(data.get('amount')));
+  if (!amount || amount <= 0) return;
+  const goal = state.goals.find((g) => g.id === form.dataset.goal);
+  if (!goal) return;
+  goal.saved += amount;
+  state.transactions.push({
+    id: uid('t'),
+    date: '2026-11-26',
+    description: 'Transfer to ' + goal.name,
+    category: 'savings',
+    amount: -amount,
+    type: 'expense',
+  });
+  rerender();
+}
+
 document.addEventListener('submit', (ev) => {
   const form = ev.target;
-  if (form.id === 'tx-form') {
-    ev.preventDefault();
-    const data = new FormData(form);
-    const amount = Math.abs(parseFloat(data.get('amount')));
-    if (!amount || amount <= 0) return;
-    const type = data.get('type');
-    state.transactions.push({
-      id: uid('t'),
-      date: data.get('date') || '2026-11-26',
-      description: String(data.get('description') || '').trim() || 'Untitled',
-      category: data.get('category'),
-      amount: type === 'income' ? amount : -amount,
-      type,
-    });
-    form.reset();
-    form.querySelector('[name="date"]').value = '2026-11-26';
-    rerender();
-  }
-  if (form.id === 'goal-form') {
-    ev.preventDefault();
-    const data = new FormData(form);
-    state.goals.push({
-      id: uid('g'),
-      name: String(data.get('name') || '').trim() || 'New goal',
-      target: Math.max(1, parseFloat(data.get('target')) || 1),
-      saved: Math.max(0, parseFloat(data.get('saved')) || 0),
-      note: String(data.get('note') || '').trim(),
-    });
-    rerender();
-  }
-  if (form.classList.contains('goal-form')) {
-    ev.preventDefault();
-    const data = new FormData(form);
-    const amount = Math.abs(parseFloat(data.get('amount')));
-    if (!amount || amount <= 0) return;
-    const goal = state.goals.find((g) => g.id === form.dataset.goal);
-    if (goal) {
-      goal.saved += amount;
-      state.transactions.push({
-        id: uid('t'),
-        date: '2026-11-26',
-        description: 'Transfer to ' + goal.name,
-        category: 'savings',
-        amount: -amount,
-        type: 'expense',
-      });
-    }
-    rerender();
-  }
+  ev.preventDefault();
+  if (form.id === 'tx-form') addTransaction(form);
+  else if (form.id === 'goal-form') createGoal(form);
+  else if (form.classList.contains('goal-form')) contributeToGoal(form);
 });
 
 document.addEventListener('click', (ev) => {

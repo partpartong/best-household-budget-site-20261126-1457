@@ -1,8 +1,8 @@
 /* Hearth & Ledger — styles.
-   A calm, paper-and-ink household ledger: warm off-white, deep green
-   for money in, terracotta for money out. One breakpoint at 720px
-   turns the two-column cards into one column and the top nav into a
-   scrollable strip, so the same page works on a phone. */
+   A calm, paper-and-ink household ledger: warm off-white paper, deep
+   green for money in, terracotta for money out. One breakpoint at
+   720px collapses the two-column cards into one column and turns the
+   top nav into a scrollable strip, so the same page works on a phone. */
 
 :root {
   --ink: #22301f;
@@ -36,7 +36,7 @@ h2.sub { margin-top: 22px; }
 
 a { color: var(--green); }
 
-/* Top bar */
+/* ---- Top bar ---- */
 .topbar {
   display: flex;
   align-items: center;
@@ -73,7 +73,7 @@ a { color: var(--green); }
 .nav-link:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
 .nav-link.active { background: #fff; color: var(--green-deep); }
 
-/* Page */
+/* ---- Page shell ---- */
 .page { max-width: 1080px; margin: 0 auto; padding: 22px 20px 8px; }
 .page-head {
   display: flex;
@@ -85,7 +85,7 @@ a { color: var(--green); }
 .view { display: none; }
 .view.active { display: block; }
 
-/* Stat cards */
+/* ---- Stat cards ---- */
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -105,7 +105,7 @@ a { color: var(--green); }
 .warn { color: var(--amber); }
 .bad { color: var(--red); }
 
-/* Cards */
+/* ---- Cards ---- */
 .card-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -125,7 +125,7 @@ a { color: var(--green); }
 .link { display: inline-block; margin-top: 10px; font-weight: 600; text-decoration: none; }
 .link:hover { text-decoration: underline; }
 
-/* Charts */
+/* ---- Charts ---- */
 .chart { width: 100%; display: block; }
 .chart.donut { max-width: 300px; margin: 0 auto; }
 .legend { list-style: none; margin: 12px 0 0; padding: 0; }
@@ -141,7 +141,7 @@ a { color: var(--green); }
 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
 
-/* Lists */
+/* ---- Lists ---- */
 .tx-list, .bill-list, .goal-mini, .movers { list-style: none; margin: 0; padding: 0; }
 .tx-list li, .bill-list li, .goal-mini li, .movers li {
   display: flex;
@@ -160,7 +160,7 @@ a { color: var(--green); }
 .goal-mini li span:last-child { margin-left: auto; color: var(--muted); font-size: 13px; }
 .movers li span:last-child { margin-left: auto; font-weight: 700; }
 
-/* Progress bars */
+/* ---- Progress bars ---- */
 .bar {
   height: 10px;
   background: #e8ede8;
@@ -170,7 +170,7 @@ a { color: var(--green); }
 }
 .bar-fill { height: 100%; border-radius: 6px; }
 
-/* Budgets */
+/* ---- Budgets ---- */
 .budget-list { display: grid; gap: 14px; }
 .budget-row { border-top: 1px solid #eef1ee; padding-top: 12px; }
 .budget-row:first-child { border-top: 0; padding-top: 0; }
@@ -185,7 +185,7 @@ a { color: var(--green); }
 .budget-foot label { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); }
 .budget-foot input { width: 92px; }
 
-/* Tables */
+/* ---- Tables ---- */
 .table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .table th, .table td { padding: 9px 8px; border-top: 1px solid #eef1ee; text-align: left; }
 .table thead th { border-top: 0; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
@@ -196,7 +196,7 @@ a { color: var(--green); }
 .table tr.total-row td { border-top: 2px solid var(--line); }
 .table tr.due-row td { background: #fdf8ec; }
 
-/* Forms */
+/* ---- Forms ---- */
 .form-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -219,7 +219,7 @@ input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 1px
 .filters select { flex: 1; min-width: 150px; }
 .totals { font-size: 14px; }
 
-/* Buttons */
+/* ---- Buttons ---- */
 .btn {
   font: inherit;
   font-weight: 700;
@@ -237,7 +237,7 @@ input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 1px
 .btn.danger:hover { border-color: var(--red); }
 .btn.small { padding: 5px 10px; font-size: 13px; }
 
-/* Goals */
+/* ---- Goals ---- */
 .goals-grid { grid-template-columns: 1fr 1fr; }
 .goal-card h2 { margin-bottom: 4px; }
 .goal-figure { font-size: 20px; margin: 10px 0 2px; }
@@ -246,7 +246,7 @@ input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 1px
 .goal-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .goal-form label { flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
 
-/* Footer */
+/* ---- Footer ---- */
 .footer {
   max-width: 1080px;
   margin: 0 auto;
@@ -255,7 +255,7 @@ input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 1px
   font-size: 13px;
 }
 
-/* Phone layout */
+/* ---- Phone layout ---- */
 @media (max-width: 720px) {
   body { font-size: 14px; }
   .topbar { padding: 12px 14px; }

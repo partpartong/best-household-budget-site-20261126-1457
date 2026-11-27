@@ -1,10 +1,10 @@
 // Hearth & Ledger — data layer.
 //
-// Holds the sample household dataset, the category catalogue, and the
-// tiny localStorage store that keeps every change the household makes.
-// The first load seeds a realistic November for the Miller family
-// (two incomes, one rent, weekly groceries, the usual bills); after
-// that the household's own figures are the ones that load.
+// The sample household dataset, the category catalogue, and the small
+// localStorage store that keeps every change the household makes. The
+// first load seeds a realistic November for the Miller family (two
+// incomes, one rent, weekly groceries, the usual bills); after that
+// the household's own figures are the ones that load.
 
 export const CATEGORIES = [
   { id: 'housing', label: 'Housing', color: '#2f6f4f' },
@@ -21,6 +21,8 @@ export const CATEGORIES = [
   { id: 'savings', label: 'Savings', color: '#2e7d32' },
 ];
 
+// Six months of income vs spending for the trend chart. November is
+// the live month; the rest are closed months.
 export const MONTHS = [
   { key: '2026-06', label: 'Jun', income: 5200, spent: 3980 },
   { key: '2026-07', label: 'Jul', income: 5200, spent: 4210 },
@@ -32,41 +34,55 @@ export const MONTHS = [
 
 const STORE_KEY = 'hearth-ledger-v1';
 
+// The sample month, as one entry per line: amounts are negative for
+// money out, positive for money in.
 function seedTransactions() {
-  // id, date, description, category, amount (negative = money out), type
-  const rows = [
-    ['t01', '2026-11-01', 'Salary — Alex Miller', 'income', 3800.00, 'income'],
-    ['t02', '2026-11-01', 'Rent — Maple Court Apartments', 'housing', -1650.00, 'expense'],
-    ['t03', '2026-11-02', 'Whole Foods Market', 'groceries', -86.40, 'expense'],
-    ['t04', '2026-11-03', 'Shell Fuel — unleaded', 'transport', -42.15, 'expense'],
-    ['t05', '2026-11-04', 'Netflix', 'subscriptions', -15.49, 'expense'],
-    ['t06', '2026-11-05', 'Salary — Jordan Miller (part-time)', 'income', 1400.00, 'income'],
-    ['t07', '2026-11-06', "Trader Joe's", 'groceries', -74.20, 'expense'],
-    ['t08', '2026-11-07', 'Electric — City Power', 'utilities', -118.60, 'expense'],
-    ['t09', '2026-11-08', 'Olive Garden — family dinner', 'dining', -64.80, 'expense'],
-    ['t10', '2026-11-09', 'CVS Pharmacy', 'health', -38.25, 'expense'],
-    ['t11', '2026-11-10', "Amazon — school supplies", 'kids', -52.40, 'expense'],
-    ['t12', '2026-11-11', 'Internet — FiberNet', 'utilities', -59.99, 'expense'],
-    ['t13', '2026-11-12', 'Costco — weekly groceries', 'groceries', -132.75, 'expense'],
-    ['t14', '2026-11-13', 'AMC — movie night', 'entertainment', -34.00, 'expense'],
-    ['t15', '2026-11-14', 'Gas — City Gas', 'utilities', -58.30, 'expense'],
-    ['t16', '2026-11-15', 'Car payment — Honda Finance', 'transport', -212.00, 'expense'],
-    ['t17', '2026-11-16', 'Target — winter clothes', 'clothing', -68.90, 'expense'],
-    ['t18', '2026-11-17', 'Spotify', 'subscriptions', -11.99, 'expense'],
-    ['t19', '2026-11-18', 'Whole Foods Market', 'groceries', -91.55, 'expense'],
-    ['t20', '2026-11-19', 'Pediatrician copay', 'health', -35.00, 'expense'],
-    ['t21', '2026-11-20', "Domino's — pizza night", 'dining', -28.50, 'expense'],
-    ['t22', '2026-11-21', 'Shell Fuel — unleaded', 'transport', -38.75, 'expense'],
-    ['t23', '2026-11-22', 'Water — City Water', 'utilities', -44.80, 'expense'],
-    ['t24', '2026-11-23', 'FitLife Gym — monthly', 'health', -29.00, 'expense'],
-    ['t25', '2026-11-24', 'School lunch fees', 'kids', -45.00, 'expense'],
-    ['t26', '2026-11-25', 'Safeway — groceries', 'groceries', -78.30, 'expense'],
-    ['t27', '2026-11-26', 'Transfer to emergency fund', 'savings', -400.00, 'expense'],
+  return [
+    { id: 't01', date: '2026-11-01', description: 'Salary — Alex Miller', category: 'income', amount: 3800.00, type: 'income' },
+    { id: 't02', date: '2026-11-01', description: 'Rent — Maple Court Apartments', category: 'housing', amount: -1650.00, type: 'expense' },
+    { id: 't03', date: '2026-11-02', description: 'Whole Foods Market', category: 'groceries', amount: -86.40, type: 'expense' },
+    { id: 't04', date: '2026-11-03', description: 'Shell Fuel — unleaded', category: 'transport', amount: -42.15, type: 'expense' },
+    { id: 't05', date: '2026-11-04', description: 'Netflix', category: 'subscriptions', amount: -15.49, type: 'expense' },
+    { id: 't06', date: '2026-11-05', description: 'Salary — Jordan Miller (part-time)', category: 'income', amount: 1400.00, type: 'income' },
+    { id: 't07', date: '2026-11-06', description: "Trader Joe's", category: 'groceries', amount: -74.20, type: 'expense' },
+    { id: 't08', date: '2026-11-07', description: 'Electric — City Power', category: 'utilities', amount: -118.60, type: 'expense' },
+    { id: 't09', date: '2026-11-08', description: 'Olive Garden — family dinner', category: 'dining', amount: -64.80, type: 'expense' },
+    { id: 't10', date: '2026-11-09', description: 'CVS Pharmacy', category: 'health', amount: -38.25, type: 'expense' },
+    { id: 't11', date: '2026-11-10', description: 'Amazon — school supplies', category: 'kids', amount: -52.40, type: 'expense' },
+    { id: 't12', date: '2026-11-11', description: 'Internet — FiberNet', category: 'utilities', amount: -59.99, type: 'expense' },
+    { id: 't13', date: '2026-11-12', description: 'Costco — weekly groceries', category: 'groceries', amount: -132.75, type: 'expense' },
+    { id: 't14', date: '2026-11-13', description: 'AMC — movie night', category: 'entertainment', amount: -34.00, type: 'expense' },
+    { id: 't15', date: '2026-11-14', description: 'Gas — City Gas', category: 'utilities', amount: -58.30, type: 'expense' },
+    { id: 't16', date: '2026-11-15', description: 'Car payment — Honda Finance', category: 'transport', amount: -212.00, type: 'expense' },
+    { id: 't17', date: '2026-11-16', description: 'Target — winter clothes', category: 'clothing', amount: -68.90, type: 'expense' },
+    { id: 't18', date: '2026-11-17', description: 'Spotify', category: 'subscriptions', amount: -11.99, type: 'expense' },
+    { id: 't19', date: '2026-11-18', description: 'Whole Foods Market', category: 'groceries', amount: -91.55, type: 'expense' },
+    { id: 't20', date: '2026-11-19', description: 'Pediatrician copay', category: 'health', amount: -35.00, type: 'expense' },
+    { id: 't21', date: '2026-11-20', description: "Domino's — pizza night", category: 'dining', amount: -28.50, type: 'expense' },
+    { id: 't22', date: '2026-11-21', description: 'Shell Fuel — unleaded', category: 'transport', amount: -38.75, type: 'expense' },
+    { id: 't23', date: '2026-11-22', description: 'Water — City Water', category: 'utilities', amount: -44.80, type: 'expense' },
+    { id: 't24', date: '2026-11-23', description: 'FitLife Gym — monthly', category: 'health', amount: -29.00, type: 'expense' },
+    { id: 't25', date: '2026-11-24', description: 'School lunch fees', category: 'kids', amount: -45.00, type: 'expense' },
+    { id: 't26', date: '2026-11-25', description: 'Safeway — groceries', category: 'groceries', amount: -78.30, type: 'expense' },
+    { id: 't27', date: '2026-11-26', description: 'Transfer to emergency fund', category: 'savings', amount: -400.00, type: 'expense' },
   ];
-  return rows.map(([id, date, description, category, amount, type]) => ({
-    id, date, description, category, amount, type,
-  }));
 }
+
+// October's per-category spending, used by the reports page.
+const LAST_MONTH = {
+  housing: 1650.00,
+  groceries: 688.45,
+  utilities: 272.10,
+  transport: 388.60,
+  dining: 142.75,
+  entertainment: 96.00,
+  health: 128.40,
+  kids: 214.30,
+  clothing: 112.50,
+  subscriptions: 27.48,
+  personal: 96.00,
+  savings: 400.00,
+};
 
 function seedState() {
   return {
@@ -107,22 +123,11 @@ function seedState() {
       { id: 'g03', name: 'New car fund', target: 8000, saved: 2200, note: 'Replace the 2014 Civic' },
       { id: 'g04', name: "Kids' college fund", target: 25000, saved: 4750, note: 'Started when Emma was born' },
     ],
-    lastMonthSpent: {
-      housing: 1650.00,
-      groceries: 688.45,
-      utilities: 272.10,
-      transport: 388.60,
-      dining: 142.75,
-      entertainment: 96.00,
-      health: 128.40,
-      kids: 214.30,
-      clothing: 112.50,
-      subscriptions: 27.48,
-      personal: 96.00,
-      savings: 400.00,
-    },
+    lastMonthSpent: LAST_MONTH,
   };
 }
+
+// ---- Store ----
 
 export function loadState() {
   try {
@@ -152,6 +157,8 @@ export function resetState() {
   saveState(fresh);
   return fresh;
 }
+
+// ---- Lookups and sums ----
 
 export function categoryById(id) {
   return CATEGORIES.find((c) => c.id === id) || { id, label: id, color: '#7a8a99' };

@@ -11,6 +11,8 @@ import {
 } from './data.js';
 import { drawDonut, drawTrendBars, drawCategoryBars } from './charts.js';
 
+// ---- Small HTML helpers ----
+
 function esc(s) {
   return String(s)
     .replace(/&/g, '&amp;')
@@ -23,10 +25,22 @@ function dot(color) {
   return '<span class="dot" style="background:' + color + '"></span>';
 }
 
-function pctBar(pct, color) {
+function statCard(label, value, note, valueClass) {
+  return '<div class="stat"><div class="stat-label">' + label + '</div>'
+    + '<div class="stat-value' + (valueClass ? ' ' + valueClass : '') + '">' + value + '</div>'
+    + '<div class="stat-note">' + note + '</div></div>';
+}
+
+function bar(pct, color) {
   const safe = Math.max(0, Math.min(100, pct));
   return '<div class="bar"><div class="bar-fill" style="width:' + safe + '%;background:' + color + '"></div></div>';
 }
+
+function byDateDesc(rows) {
+  return [...rows].sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+// ---- Dashboard ----
 
 export function renderDashboard(state) {
   const income = monthIncome(state);
@@ -35,37 +49,35 @@ export function renderDashboard(state) {
   const rate = income > 0 ? Math.round((left / income) * 100) : 0;
   const budgeted = budgetTotal(state);
   const byCat = spentByCategory(state);
-  const health = budgeted > 0 ? Math.round((spent / budgeted) * 100) : 0;
-  const healthWord = health <= 85 ? 'On track' : health <= 100 ? 'Near the line' : 'Over budget';
-  const healthClass = health <= 85 ? 'good' : health <= 100 ? 'warn' : 'bad';
+  const used = budgeted > 0 ? Math.round((spent / budgeted) * 100) : 0;
+  const healthWord = used <= 85 ? 'On track' : used <= 100 ? 'Near the line' : 'Over budget';
+  const healthClass = used <= 85 ? 'good' : used <= 100 ? 'warn' : 'bad';
 
   const upcoming = state.bills
     .filter((b) => !b.paid)
     .sort((a, b) => a.dueDay - b.dueDay);
   const upcomingTotal = upcoming.reduce((s, b) => s + b.amount, 0);
+  const recent = byDateDesc(state.transactions).slice(0, 6);
 
-  const recent = [...state.transactions]
-    .sort((a, b) => (a.date < b.date ? 1 : -1))
-    .slice(0, 6);
-
-  const allCats = CATEGORIES.map((c) => ({ ...c, value: byCat[c.id] || 0 }))
+  const cats = CATEGORIES
+    .map((c) => ({ ...c, value: byCat[c.id] || 0 }))
     .filter((c) => c.value > 0)
     .sort((a, b) => b.value - a.value);
-  const topCats = allCats.slice(0, 6);
+  const topCats = cats.slice(0, 6);
 
   const el = document.getElementById('view-dashboard');
   el.innerHTML = `
     <div class="stat-grid">
-      <div class="stat"><div class="stat-label">Income — ${esc(state.monthLabel)}</div><div class="stat-value">${money(income)}</div><div class="stat-note">Two salaries, paid in full</div></div>
-      <div class="stat"><div class="stat-label">Spent so far</div><div class="stat-value">${money(spent)}</div><div class="stat-note">${health}% of the ${money0(budgeted)} budget</div></div>
-      <div class="stat"><div class="stat-label">Left to spend</div><div class="stat-value">${money(left)}</div><div class="stat-note">Savings rate ${rate}%</div></div>
-      <div class="stat"><div class="stat-label">Budget health</div><div class="stat-value ${healthClass}">${healthWord}</div><div class="stat-note">${money(upcomingTotal)} in bills still due</div></div>
+      ${statCard('Income — ' + esc(state.monthLabel), money(income), 'Two salaries, paid in full')}
+      ${statCard('Spent so far', money(spent), used + '% of the ' + money0(budgeted) + ' budget')}
+      ${statCard('Left to spend', money(left), 'Savings rate ' + rate + '%')}
+      ${statCard('Budget health', healthWord, money(upcomingTotal) + ' in bills still due', healthClass)}
     </div>
     <div class="card-grid">
       <div class="card">
         <h2>Where the money went</h2>
         <canvas id="chart-donut" class="chart donut" width="300" height="240" aria-label="Spending by category"></canvas>
-        <ul class="legend">${allCats.map((c) => `<li>${dot(c.color)}${esc(c.label)}<span>${money(c.value)}</span></li>`).join('')}</ul>
+        <ul class="legend">${cats.map((c) => `<li>${dot(c.color)}${esc(c.label)}<span>${money(c.value)}</span></li>`).join('')}</ul>
       </div>
       <div class="card">
         <h2>Income vs spending — last 6 months</h2>
@@ -96,15 +108,17 @@ export function renderDashboard(state) {
       </div>
     </div>`;
 
-  drawDonut(document.getElementById('chart-donut'), allCats);
+  drawDonut(document.getElementById('chart-donut'), cats);
   drawTrendBars(document.getElementById('chart-trend'), MONTHS);
 }
+
+// ---- Transactions ----
 
 export function renderTransactions(state, filter) {
   const q = (filter.q || '').toLowerCase();
   const cat = filter.cat || 'all';
   const type = filter.type || 'all';
-  let rows = [...state.transactions].sort((a, b) => (a.date < b.date ? 1 : -1));
+  let rows = byDateDesc(state.transactions);
   if (cat !== 'all') rows = rows.filter((t) => t.category === cat);
   if (type !== 'all') rows = rows.filter((t) => t.type === type);
   if (q) rows = rows.filter((t) => t.description.toLowerCase().includes(q) || t.category.includes(q));
@@ -150,6 +164,8 @@ export function renderTransactions(state, filter) {
     </div>`;
 }
 
+// ---- Budgets ----
+
 export function renderBudgets(state) {
   const byCat = spentByCategory(state);
   const totalBudget = budgetTotal(state);
@@ -161,15 +177,16 @@ export function renderBudgets(state) {
     const left = budget - spent;
     const status = pct > 100 ? 'Over by ' + money(Math.abs(left)) : pct >= 85 ? 'Near the limit' : money(left) + ' left';
     const cls = pct > 100 ? 'bad' : pct >= 85 ? 'warn' : 'good';
-    return { ...c, budget, spent, pct, left, status, cls };
+    const barColor = pct > 100 ? '#c0392b' : pct >= 85 ? '#d9a441' : c.color;
+    return { ...c, budget, spent, pct, left, status, cls, barColor };
   });
 
   const el = document.getElementById('view-budgets');
   el.innerHTML = `
     <div class="stat-grid">
-      <div class="stat"><div class="stat-label">Total monthly budget</div><div class="stat-value">${money(totalBudget)}</div><div class="stat-note">Across ${CATEGORIES.length} categories</div></div>
-      <div class="stat"><div class="stat-label">Spent so far</div><div class="stat-value">${money(totalSpent)}</div><div class="stat-note">${Math.round((totalSpent / totalBudget) * 100)}% of the plan</div></div>
-      <div class="stat"><div class="stat-label">Still in the plan</div><div class="stat-value">${money(totalBudget - totalSpent)}</div><div class="stat-note">Unspent budget for November</div></div>
+      ${statCard('Total monthly budget', money(totalBudget), 'Across ' + CATEGORIES.length + ' categories')}
+      ${statCard('Spent so far', money(totalSpent), Math.round((totalSpent / totalBudget) * 100) + '% of the plan')}
+      ${statCard('Still in the plan', money(totalBudget - totalSpent), 'Unspent budget for November')}
     </div>
     <div class="card">
       <h2>Monthly budgets by category</h2>
@@ -178,7 +195,7 @@ export function renderBudgets(state) {
         ${rows.map((r) => `
         <div class="budget-row">
           <div class="budget-head"><span>${dot(r.color)}<strong>${esc(r.label)}</strong></span><span>${money(r.spent)} of ${money(r.budget)} · <strong class="${r.cls}">${r.pct}%</strong></span></div>
-          ${pctBar(r.pct, r.pct > 100 ? '#c0392b' : r.pct >= 85 ? '#d9a441' : r.color)}
+          ${bar(r.pct, r.barColor)}
           <div class="budget-foot"><span class="${r.cls}">${esc(r.status)}</span>
             <label>Budget $<input type="number" min="0" step="5" value="${r.budget}" data-budget="${r.id}" aria-label="Monthly budget for ${esc(r.label)}"></label>
           </div>
@@ -187,19 +204,22 @@ export function renderBudgets(state) {
     </div>`;
 }
 
+// ---- Bills ----
+
 export function renderBills(state) {
   const sorted = [...state.bills].sort((a, b) => a.dueDay - b.dueDay);
   const paid = sorted.filter((b) => b.paid);
   const unpaid = sorted.filter((b) => !b.paid);
   const paidTotal = paid.reduce((s, b) => s + b.amount, 0);
   const dueTotal = unpaid.reduce((s, b) => s + b.amount, 0);
+  const next = unpaid[0];
 
   const el = document.getElementById('view-bills');
   el.innerHTML = `
     <div class="stat-grid">
-      <div class="stat"><div class="stat-label">Bills paid in November</div><div class="stat-value">${money(paidTotal)}</div><div class="stat-note">${paid.length} of ${sorted.length} bills</div></div>
-      <div class="stat"><div class="stat-label">Still due</div><div class="stat-value">${money(dueTotal)}</div><div class="stat-note">${unpaid.length} bill${unpaid.length === 1 ? '' : 's'} left this month</div></div>
-      <div class="stat"><div class="stat-label">Next due</div><div class="stat-value">${unpaid.length ? 'Nov ' + unpaid[0].dueDay : 'All paid'}</div><div class="stat-note">${unpaid.length ? esc(unpaid[0].name) + ' · ' + money(unpaid[0].amount) : 'Nothing left to pay'}</div></div>
+      ${statCard('Bills paid in November', money(paidTotal), paid.length + ' of ' + sorted.length + ' bills')}
+      ${statCard('Still due', money(dueTotal), unpaid.length + ' bill' + (unpaid.length === 1 ? '' : 's') + ' left this month')}
+      ${statCard('Next due', unpaid.length ? 'Nov ' + next.dueDay : 'All paid', unpaid.length ? esc(next.name) + ' · ' + money(next.amount) : 'Nothing left to pay')}
     </div>
     <div class="card">
       <h2>Recurring bills — November 2026</h2>
@@ -220,14 +240,16 @@ export function renderBills(state) {
     </div>`;
 }
 
+// ---- Goals ----
+
 export function renderGoals(state) {
   const totalSaved = state.goals.reduce((s, g) => s + g.saved, 0);
   const totalTarget = state.goals.reduce((s, g) => s + g.target, 0);
   const el = document.getElementById('view-goals');
   el.innerHTML = `
     <div class="stat-grid">
-      <div class="stat"><div class="stat-label">Saved across all goals</div><div class="stat-value">${money(totalSaved)}</div><div class="stat-note">${Math.round((totalSaved / totalTarget) * 100)}% of ${money0(totalTarget)} combined</div></div>
-      <div class="stat"><div class="stat-label">This month's transfer</div><div class="stat-value">${money(400)}</div><div class="stat-note">To the emergency fund, Nov 26</div></div>
+      ${statCard('Saved across all goals', money(totalSaved), Math.round((totalSaved / totalTarget) * 100) + '% of ' + money0(totalTarget) + ' combined')}
+      ${statCard("This month's transfer", money(400), 'To the emergency fund, Nov 26')}
     </div>
     <div class="card-grid goals-grid">
       ${state.goals.map((g) => {
@@ -238,7 +260,7 @@ export function renderGoals(state) {
           <h2>${esc(g.name)}</h2>
           <p class="muted">${esc(g.note)}</p>
           <div class="goal-figure"><strong>${money(g.saved)}</strong> of ${money0(g.target)}</div>
-          ${pctBar(p, '#2f6f4f')}
+          ${bar(p, '#2f6f4f')}
           <p class="goal-pct">${p}% funded · ${money(left)} to go</p>
           <form class="goal-form" data-goal="${g.id}">
             <label>Add to this goal $<input type="number" name="amount" min="1" step="1" placeholder="50" required></label>
@@ -259,6 +281,8 @@ export function renderGoals(state) {
     </div>`;
 }
 
+// ---- Reports ----
+
 export function renderReports(state) {
   const byCat = spentByCategory(state);
   const rows = CATEGORIES.map((c) => {
@@ -271,14 +295,17 @@ export function renderReports(state) {
 
   const nowTotal = rows.reduce((s, r) => s + r.now, 0);
   const lastTotal = rows.reduce((s, r) => s + r.last, 0);
+  const change = nowTotal - lastTotal;
   const top = rows.filter((r) => r.now > 0).slice(0, 6);
+  const movers = [...rows].sort((a, b) => Math.abs(b.diffPct) - Math.abs(a.diffPct)).slice(0, 5);
+  const down = change <= 0;
 
   const el = document.getElementById('view-reports');
   el.innerHTML = `
     <div class="stat-grid">
-      <div class="stat"><div class="stat-label">November spending</div><div class="stat-value">${money(nowTotal)}</div><div class="stat-note">So far, through Nov 26</div></div>
-      <div class="stat"><div class="stat-label">October spending</div><div class="stat-value">${money(lastTotal)}</div><div class="stat-note">The full month</div></div>
-      <div class="stat"><div class="stat-label">Change</div><div class="stat-value ${nowTotal <= lastTotal ? 'good' : 'bad'}">${nowTotal <= lastTotal ? '−' : '+'}${money(Math.abs(nowTotal - lastTotal))}</div><div class="stat-note">${Math.round(((nowTotal - lastTotal) / lastTotal) * 100)}% vs October</div></div>
+      ${statCard('November spending', money(nowTotal), 'So far, through Nov 26')}
+      ${statCard('October spending', money(lastTotal), 'The full month')}
+      ${statCard('Change', (down ? '−' : '+') + money(Math.abs(change)), Math.round((change / lastTotal) * 100) + '% vs October', down ? 'good' : 'bad')}
     </div>
     <div class="card-grid">
       <div class="card">
@@ -288,7 +315,7 @@ export function renderReports(state) {
       <div class="card">
         <h2>Biggest movers vs October</h2>
         <ul class="movers">
-          ${[...rows].sort((a, b) => Math.abs(b.diffPct) - Math.abs(a.diffPct)).slice(0, 5).map((r) => `
+          ${movers.map((r) => `
           <li>${dot(r.color)}${esc(r.label)}<span class="${r.diff <= 0 ? 'good' : 'bad'}">${r.diff <= 0 ? '−' : '+'}${Math.abs(r.diffPct)}% (${r.diff <= 0 ? '−' : '+'}${money(Math.abs(r.diff))})</span></li>`).join('')}
         </ul>
         <p class="muted">Groceries are down because the big Costco run lands on the 28th. Transport is up after the car payment.</p>
@@ -306,7 +333,7 @@ export function renderReports(state) {
             <td class="num">${money(r.now)}</td>
             <td class="num ${r.diff <= 0 ? 'good' : 'bad'}">${r.diff <= 0 ? '−' : '+'}${money(Math.abs(r.diff))} (${r.diff <= 0 ? '−' : '+'}${Math.abs(r.diffPct)}%)</td>
           </tr>`).join('')}
-          <tr class="total-row"><td><strong>Total</strong></td><td class="num"><strong>${money(lastTotal)}</strong></td><td class="num"><strong>${money(nowTotal)}</strong></td><td class="num ${nowTotal <= lastTotal ? 'good' : 'bad'}"><strong>${nowTotal <= lastTotal ? '−' : '+'}${money(Math.abs(nowTotal - lastTotal))}</strong></td></tr>
+          <tr class="total-row"><td><strong>Total</strong></td><td class="num"><strong>${money(lastTotal)}</strong></td><td class="num"><strong>${money(nowTotal)}</strong></td><td class="num ${down ? 'good' : 'bad'}"><strong>${down ? '−' : '+'}${money(Math.abs(change))}</strong></td></tr>
         </tbody>
       </table>
     </div>`;
